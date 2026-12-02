@@ -32,7 +32,7 @@
         },        {
             "label": "Ruff",
             "type": "shell",
-            "command": "py -m ruff check --fix --unsafe-fixes",
+            "command": "./.venv/Scripts/ruff.exe check --fix --unsafe-fixes",
             "icon": {
                 "id": "check"
             },
