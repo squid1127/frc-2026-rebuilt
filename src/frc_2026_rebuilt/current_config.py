@@ -1,8 +1,6 @@
 """Hardcoded configuration for the current robot."""
 
 from .config import RobotConfig
-from .subsystems.feeder import FeederConfig
-from .subsystems.launcher import LauncherConfig
 from .subsystems.swerve import SwerveConfig, SwerveModuleConfig
 
 
@@ -10,21 +8,7 @@ class CurrentBotConfig:
     """The current robot's hardware IDs and tuning values."""
 
     CONFIG = RobotConfig(
-        driver_controller=1,
-        operator_controller=0,
-        feeder=FeederConfig(
-            motor_id=14,
-            target_velocity_rps=4,
-            gear_ratio=16,
-        ),
-        launcher=LauncherConfig(
-            motor_id=17,
-            target_rev=53,
-            target_threshold=4,
-            stuck_timeout_s=0.3,
-            stuck_acceleration_deadband_rps2=0.5,
-            unstick_rev_rps=5,
-        ),
+        driver_controller=0,
         swerve=SwerveConfig(
             imu_usb=1,
             wheelbase_m=0.5715,

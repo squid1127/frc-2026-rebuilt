@@ -9,8 +9,6 @@ from .config import RobotConfig
 from .current_config import CurrentBotConfig
 from .logger import get_logger
 from .network import NTBool
-from .subsystems.feeder import FeederSubsystem
-from .subsystems.launcher import LauncherSubsystem
 from .subsystems.swerve import DrivetrainSubsystem
 
 logger = get_logger(__name__)
@@ -31,24 +29,14 @@ class RobotContainer(commands2.TimedCommandRobot):
         self.driver_controller = commands2.button.CommandXboxController(
             config.driver_controller
         )
-        self.operator_controller = commands2.button.CommandXboxController(
-            config.operator_controller
-        )
         if not self.driver_controller.isConnected():
             logger.error(
                 "Driver controller is not connected (USB port %s)",
                 config.driver_controller,
             )
-        if not self.operator_controller.isConnected():
-            logger.error(
-                "Operator controller is not connected (USB port %s)",
-                config.operator_controller,
-            )
 
         # Subsystems
         self.bus = PhCANBus()
-        self.launcher = LauncherSubsystem(config.launcher, self.bus)
-        self.feeder = FeederSubsystem(config.feeder)
         self.swerve = DrivetrainSubsystem(config.swerve, bus=self.bus)
 
         # Commands
@@ -119,35 +107,6 @@ class RobotContainer(commands2.TimedCommandRobot):
             )
         )
 
-        # Operator controller
-        self.operator_controller.a().whileTrue(
-            commands2.cmd.runOnce(
-                lambda: self.launcher.launch(),
-                self.launcher,
-            )
-        )
-        self.operator_controller.b().whileTrue(
-            commands2.cmd.runOnce(
-                lambda: self.launcher.stop(),
-                self.launcher,
-            )
-        )
-        self.operator_controller.x().whileTrue(
-            commands2.cmd.startEnd(
-                self.launcher.unstick,
-                self.launcher.stop,
-                self.launcher,
-            )
-        )
-        self.operator_controller.y().whileTrue(
-            commands2.cmd.runOnce(self.feeder.forward, self.feeder)
-        )
-        self.operator_controller.rightBumper().whileTrue(
-            commands2.cmd.startEnd(self.feeder.forward, self.feeder.stop, self.feeder)
-        )
-        self.operator_controller.rightTrigger().whileTrue(
-            commands2.cmd.startEnd(self.feeder.reverse, self.feeder.stop, self.feeder)
-        )
 
     def robotPeriodic(self) -> None:
         """Detect state transitions"""
