@@ -38,6 +38,10 @@ class Settable[T](Protocol):
     ) -> Any: ...
 
 
+class ChangedCallback[T](Protocol):
+    def __call__(self, new: T, old: T) -> None: ...
+
+
 class _GetterAdapter[T]:
     def __init__(self, getter: Callable[[], T]) -> None:
         self._getter = getter
@@ -68,6 +72,8 @@ class NTVariable(ABC, Generic[T]):
         self._table = table or ntcore.NetworkTableInstance.getDefault()
         self._get = self.gettable(self._table)
         self._set = self.settable(self._table)
+        self._last_value = default
+        self._subscribers: list[ChangedCallback[T]] = []
         self.set_default()
 
     @abstractmethod
@@ -100,6 +106,28 @@ class NTVariable(ABC, Generic[T]):
     def set_default(self):
         """Set to the default value"""
         self.set(self.default)
+
+    def on_change(self, callback: ChangedCallback[T]):
+        """Set a callback function for when a value changes (This requires calling the tick method)"""
+        self._subscribers.append(callback)
+
+    def tick(self, return_exceptions: bool = False):
+        """Detect changes in value; to be used with on_change"""
+        exceptions: list[Exception] = []
+        new = self.get()
+        old = self._last_value
+        if new != old:
+            self._last_value = new
+            for callback in self._subscribers:
+                if return_exceptions:
+                    try:
+                        callback(new, old)
+                    except Exception as e:  # noqa: BLE001
+                        exceptions.append(e)
+                else:
+                    callback(new, old)
+        if return_exceptions:
+            return exceptions
 
     @property
     def name(self) -> str:

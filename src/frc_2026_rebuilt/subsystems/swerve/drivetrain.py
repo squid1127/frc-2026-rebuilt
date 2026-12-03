@@ -17,7 +17,7 @@ from wpimath.kinematics import (
 )
 
 from ...logger import get_logger
-from ...network import NTBool, NTFloat, NTPose2d, NTSwerveModuleStateArray
+from ...network import NTBool, NTFloat, NTInt, NTPose2d, NTSwerveModuleStateArray
 from .config import SwerveConfig
 from .imu import IMU
 from .swerve_module import SwerveModule
@@ -102,8 +102,18 @@ class DrivetrainSubsystem(Subsystem):
         self.nt_pose = NTPose2d("Drivetrain/Pose", Pose2d())
         self.nt_module_state = NTSwerveModuleStateArray("Drivetrain/Module State", [])
         self.nt_pid_toggle = NTBool("Drivetrain/Yaw PID", True)
+        self.nt_module_stator_current_limit = NTInt("Drivetrain/Stator Current Limit", 60)
+        self.nt_module_supply_current_limit = NTInt("Drivetrain/Supply Current Limit", 35)
+        self.nt_module_stator_current_limit.on_change(self.module_current_change)
+        self.nt_module_supply_current_limit.on_change(self.module_current_change)
 
         logger.info("Swerve system initialized")
+        
+    def module_current_change(self, *_, **__):
+        """Record current change"""
+        logger.info(f"Got swerve current updates: supply: {self.nt_module_supply_current_limit.value} A, stator {self.nt_module_stator_current_limit.value}")
+        for module in self.modules:
+            module.set_motor_options(self.nt_module_supply_current_limit.value, self.nt_module_stator_current_limit.value)
 
     def stop(self) -> None:
         """Stop all output"""
@@ -223,6 +233,9 @@ class DrivetrainSubsystem(Subsystem):
 
     def periodic(self) -> None:
         """Tick system"""
+        self.nt_module_supply_current_limit.tick()
+        self.nt_module_stator_current_limit.tick()
+        
         now = Timer.getFPGATimestamp()
         dt = max(0.0, now - self._last_periodic_timestamp)
         self._last_periodic_timestamp = now
@@ -334,6 +347,7 @@ class DrivetrainSubsystem(Subsystem):
                 self.config.steering_scale,
                 self.config.max_steering_output,
             )
+            
 
     def _publish_module_states(
         self, states: tuple[SwerveModuleState, ...] | list[SwerveModuleState]

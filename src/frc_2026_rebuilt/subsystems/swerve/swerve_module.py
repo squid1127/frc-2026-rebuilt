@@ -32,14 +32,18 @@ class SwerveModule:
         self.set_motor_options()
         self.set_encoder_options()
 
-        if not wpilib.RobotBase.isSimulation() and (not self.drive_motor.is_connected or not self.drive_motor.isAlive()):
+        if not wpilib.RobotBase.isSimulation() and (
+            not self.drive_motor.is_connected or not self.drive_motor.isAlive()
+        ):
             logger.error(
                 "%s drive motor is not responding (CAN ID %s)",
                 name,
                 config.drive_motor_id,
             )
 
-        if not wpilib.RobotBase.isSimulation() and (not self.steer_motor.is_connected or not self.steer_motor.isAlive()):
+        if not wpilib.RobotBase.isSimulation() and (
+            not self.steer_motor.is_connected or not self.steer_motor.isAlive()
+        ):
             logger.error(
                 "%s steering motor is not responding (CAN ID %s)",
                 name,
@@ -55,7 +59,11 @@ class SwerveModule:
 
         logger.info("%s: Initialized with config %s", name, config)
 
-    def set_motor_options(self):
+    def set_motor_options(
+        self,
+        supply_current_limit: int | None = None,
+        stator_current_limit: int | None = None,
+    ):
         """Configure motor options"""
 
         drive_config = TalonFXConfiguration()
@@ -66,9 +74,21 @@ class SwerveModule:
             else InvertedValue.COUNTER_CLOCKWISE_POSITIVE
         )
         drive_config.current_limits.stator_current_limit_enable = True
-        drive_config.current_limits.stator_current_limit = 60
+        if supply_current_limit is not None:
+            if supply_current_limit <= 0:
+                raise ValueError("Current limit must be greater than 0")
+            else:
+                drive_config.current_limits.stator_current_limit = 60
+        else:
+            drive_config.current_limits.stator_current_limit = 60
         drive_config.current_limits.supply_current_limit_enable = True
-        drive_config.current_limits.supply_current_limit = 35
+        if stator_current_limit is not None:
+            if stator_current_limit <= 0:
+                raise ValueError("Current limit must be greater than 0")
+            else:
+                drive_config.current_limits.supply_current_limit = stator_current_limit
+        else:
+            drive_config.current_limits.supply_current_limit = 35
         drive_config.open_loop_ramps.duty_cycle_open_loop_ramp_period = 1
 
         steer_config = TalonFXConfiguration()
@@ -134,9 +154,7 @@ class SwerveModule:
             -max_steering_output,
             min(max_steering_output, steering_kp * angle_error),
         )
-        drive_output = (
-            desired_state.speed / max_speed_mps * math.cos(angle_error)
-        )
+        drive_output = desired_state.speed / max_speed_mps * math.cos(angle_error)
         drive_output = max(-1.0, min(1.0, drive_output))
 
         self.steer_motor.set_control(DutyCycleOut(steer_output))
